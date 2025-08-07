@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Decoupled Network Analysis</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            background-color: #1e1e1e;
+            color: #d4d4d4;
+        }
+
+        #container {
+            max-width: 600px;
+            margin: 40px auto;
+            padding: 20px;
+            background-color: #252526;
+            border-radius: 8px;
+        }
+
+        button {
+            padding: 10px 15px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        pre {
+            background-color: #1e1e1e;
+            padding: 15px;
+            border-radius: 4px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="container">
+        <h2>Decoupled Polyglot Analyzer</h2>
+        <p>Clicking will first call the Python service (port 5000) to get network data, then send that data to the Perl
+            CGI service (port 8000) for parsing.</p>
+        <button id="startButton">Start Full Analysis</button>
+        <h3>Final Parsed Results:</h3>
+        <pre id="results">Click the button to begin...</pre>
+    </div>
+
+    <script>
+        const startButton = document.getElementById('startButton');
+        const resultsArea = document.getElementById('results');
+
+        startButton.addEventListener('click', async () => {
+            resultsArea.textContent = 'Step 1: Calling Python service to capture packets...';
+            startButton.disabled = true;
+
+            try {
+                // STEP 1: Call the Python data capture service
+                const pythonResponse = await fetch('http://localhost:5000/analyze');
+                const pythonData = await pythonResponse.json();
+
+                if (!pythonData.captured_data || pythonData.captured_data.length === 0) {
+                    resultsArea.textContent = "No DNS queries were captured by the Python service.";
+                    return;
+                }
+
+                resultsArea.textContent = 'Step 2: Sending captured data to Perl CGI service for parsing...';
+
+                // STEP 2: Send the data from Python to the Perl CGI script
+                const perlResponse = await fetch('http://localhost:3000/parse', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(pythonData) // Send the JSON from Python
+                });
+
+                const perlData = await perlResponse.json();
+
+                // Display the final results from Perl
+                resultsArea.textContent = JSON.stringify(perlData.parsed_results, null, 2);
+
+            } catch (error) {
+                console.error('Error:', error);
+                resultsArea.textContent = 'An error occurred. Check the console and make sure both servers are running.';
+            } finally {
+                startButton.disabled = false;
+            }
+        });
+    </script>
+</body>
+
+</html>
