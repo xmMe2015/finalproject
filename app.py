@@ -4,7 +4,7 @@ from scapy.all import sniff, DNS, DNSQR
 
 app = Flask(__name__)
 # IMPORTANT: Enable CORS to allow the JavaScript on port 8000
-# to make requests to this server on port 5000.
+# to make requests to this server on port 5000.exit
 CORS(app)
 
 captured_queries = []
