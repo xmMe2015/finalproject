@@ -8,6 +8,7 @@ Basic Network Scanner
 ## Data Flow Diagram
  * Person in charge：$\color{red}{***}$
  * Data Flow Diagram：
+ ![alt text](./resource/dataflow.png)
 
 ## Project Function and Role Division
 
