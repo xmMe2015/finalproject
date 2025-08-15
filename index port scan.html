@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>端口扫描与分析工具</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        #container {
+            max-width: 600px;
+            width: 100%;
+            margin: 40px auto;
+            padding: 30px;
+            background: #252526;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+        
+        h1 {
+            font-size: 2.2rem;
+            margin-bottom: 20px;
+            color: #4fc3f7;
+            text-align: center;
+        }
+        
+        .description {
+            margin-bottom: 30px;
+            line-height: 1.6;
+            color: #a0a0a0;
+            text-align: center;
+        }
+        
+        .service-card {
+            background: rgba(40, 40, 40, 0.7);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(100, 100, 100, 0.3);
+        }
+        
+        .service-title {
+            font-size: 1.3rem;
+            margin-bottom: 15px;
+            color: #64b5f6;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #90a4ae;
+        }
+        
+        input {
+            width: 100%;
+            padding: 12px;
+            border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(30, 30, 30, 0.7);
+            color: #e0e0e0;
+            font-size: 1rem;
+        }
+        
+        input:focus {
+            outline: none;
+            border-color: #2196f3;
+            box-shadow: 0 0 0 2px rgba(33, 150, 243, 0.2);
+        }
+        
+        .port-range {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .port-range > div {
+            flex: 1;
+        }
+        
+        .btn {
+            padding: 14px 25px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(90deg, #2196f3, #21c4f3);
+            color: white;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: block;
+            width: 100%;
+            margin-top: 20px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(33, 150, 243, 0.3);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .btn:disabled {
+            background: #546e7a;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .results-container {
+            margin-top: 30px;
+        }
+        
+        .result-title {
+            font-size: 1.3rem;
+            margin-bottom: 15px;
+            color: #4fc3f7;
+        }
+        
+        pre {
+            background: #1e1e1e;
+            padding: 20px;
+            border-radius: 8px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 0.95rem;
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid rgba(100, 100, 100, 0.3);
+        }
+        
+        .footer {
+            text-align: center;
+            padding: 20px 0;
+            font-size: 0.9rem;
+            color: #78909c;
+            margin-top: 30px;
+        }
+        
+        .status-message {
+            padding: 15px;
+            background: rgba(30, 30, 30, 0.7);
+            border-radius: 8px;
+            margin: 20px 0;
+            text-align: center;
+            font-style: italic;
+            color: #90a4ae;
+            display: none;
+        }
+        
+        @media (max-width: 768px) {
+            #container {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="container">
+        <h1>端口扫描与分析工具</h1>
+        <p class="description">
+            本工具使用Python服务进行端口扫描，然后调用Perl服务分析结果。
+            点击按钮开始扫描过程。
+        </p>
+        
+        <div class="service-card">
+            <div class="service-title">
+                扫描参数设置
+            </div>
+            <div class="form-group">
+                <label for="ip-address">目标IP地址</label>
+                <input type="text" id="ip-address" placeholder="例如: 192.168.1.1" value="192.168.1.100">
+            </div>
+            
+            <div class="form-group">
+                <label for="port-range">端口范围</label>
+                <div class="port-range">
+                    <div>
+                        <input type="number" id="port-start" min="1" max="65535" placeholder="起始端口" value="80">
+                    </div>
+                    <div>
+                        <input type="number" id="port-end" min="1" max="65535" placeholder="结束端口" value="100">
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <button id="scan-btn" class="btn">
+            开始扫描与分析
+        </button>
+        
+        <div class="status-message" id="status-message">
+            处理中...
+        </div>
+        
+        <div class="results-container">
+            <div class="result-title">扫描与分析结果</div>
+            <pre id="results">点击"开始扫描与分析"按钮查看结果...</pre>
+        </div>
+        
+        <div class="footer">
+            <p>端口扫描与分析工具 v1.0 &copy; 2025</p>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const scanBtn = document.getElementById('scan-btn');
+            const results = document.getElementById('results');
+            const statusMessage = document.getElementById('status-message');
+            
+            // 实际调用Python扫描服务
+            async function callPythonScanService(ip, portStart, portEnd) {
+                try {
+                    // 调用Python API
+                    const response = await fetch(`http://localhost:5000/analyze?ip=${ip}&start=${portStart}&end=${portEnd}`);
+                    
+                    if (!response.ok) {
+                        throw new Error(`Python服务返回错误: ${response.status}`);
+                    }
+                    
+                    const pythonData = await response.json();
+                    return {
+                        success: true,
+                        data: pythonData
+                    };
+                } catch (error) {
+                    console.error('调用Python服务失败:', error);
+                    return {
+                        success: false,
+                        error: error.message
+                    };
+                }
+            }
+            
+            // 实际调用Perl分析服务
+            async function callPerlAnalysisService(scanData) {
+                try {
+                    // 调用Perl API
+                    const response = await fetch('http://localhost:3000/parse', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify(scanData)
+                    });
+                    
+                    if (!response.ok) {
+                        throw new Error(`Perl服务返回错误: ${response.status}`);
+                    }
+                    
+                    const perlData = await response.json();
+                    return {
+                        success: true,
+                        analysis: perlData
+                    };
+                } catch (error) {
+                    console.error('调用Perl服务失败:', error);
+                    return {
+                        success: false,
+                        error: error.message
+                    };
+                }
+            }
+            
+            // 扫描按钮点击事件
+            scanBtn.addEventListener('click', async function() {
+                const ipAddress = document.getElementById('ip-address').value;
+                const portStart = parseInt(document.getElementById('port-start').value);
+                const portEnd = parseInt(document.getElementById('port-end').value);
+                
+                if (!ipAddress || isNaN(portStart) || isNaN(portEnd) || portStart > portEnd) {
+                    results.textContent = "错误：请输入有效的IP地址和端口范围";
+                    return;
+                }
+                
+                // 重置界面
+                results.textContent = "开始扫描过程...";
+                scanBtn.disabled = true;
+                scanBtn.textContent = '处理中...';
+                statusMessage.style.display = 'block';
+                statusMessage.textContent = "调用Python扫描服务...";
+                
+                try {
+                    // 步骤1: 调用Python扫描服务
+                    statusMessage.textContent = "调用Python扫描服务 (localhost:5000/analyze)...";
+                    
+                    const scanResult = await callPythonScanService(ipAddress, portStart, portEnd);
+                    
+                    if (!scanResult.success) {
+                        throw new Error(scanResult.error || "Python扫描服务返回错误");
+                    }
+                    
+                    // 步骤2: 调用Perl分析服务
+                    statusMessage.textContent = `Python扫描完成，发现 ${scanResult.data.open_ports.length} 个开放端口\n调用Perl分析服务...`;
+                    
+                    const analysisResult = await callPerlAnalysisService(scanResult.data);
+                    
+                    if (!analysisResult.success) {
+                        throw new Error(analysisResult.error || "Perl分析服务返回错误");
+                    }
+                    
+                    // 步骤3: 显示结果
+                    displayResults(scanResult.data, analysisResult.analysis);
+                    statusMessage.style.display = 'none';
+                    
+                } catch (error) {
+                    results.textContent = `错误: ${error.message}`;
+                    statusMessage.textContent = "处理失败";
+                } finally {
+                    scanBtn.disabled = false;
+                    scanBtn.textContent = '开始扫描与分析';
+                }
+            });
+            
+            // 显示最终结果
+            function displayResults(scanData, analysis) {
+                let output = "===== 扫描结果 =====\n";
+                output += `目标IP: ${scanData.ip}\n`;
+                output += `扫描端口范围: ${scanData.port_start}-${scanData.port_end}\n`;
+                output += `扫描时间: ${scanData.timestamp}\n`;
+                output += `开放端口数量: ${analysis.open_count}/${analysis.total_ports}\n\n`;
+                
+                output += "===== 开放端口详情 =====\n";
+                if (analysis.open_count > 0) {
+                    for (const [port, service] of Object.entries(analysis.common_services)) {
+                        output += `端口 ${port}: ${service}\n`;
+                    }
+                } else {
+                    output += "未发现开放端口\n";
+                }
+                
+                output += "\n===== 安全建议 =====\n";
+                analysis.recommendations.forEach((rec, index) => {
+                    output += `${index + 1}. ${rec}\n`;
+                });
+                
+                results.textContent = output;
+            }
+        });
+    </script>
+</body>
+</html>
